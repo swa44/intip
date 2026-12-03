@@ -1,18 +1,19 @@
 const { requireAuth } = require("../../../lib/auth");
 const {
+  NOTES10_KEY,
   SETTINGS_KEY,
   buildStatePayload,
   normalizeSettings,
 } = require("../../../lib/teninch");
-const { NOTES_KEY, readJson, writeJson } = require("../../../lib/r2");
+const { readJson, writeJson } = require("../../../lib/r2");
 
-// 로그인 사용자용 10인치 보드 설정 & 고정 메모 미리보기
+// 로그인 사용자용 10인치 보드 설정
 export default async function handler(req, res) {
   if (!requireAuth(req, res)) return;
 
   if (req.method === "GET") {
     const [notes, rawSettings] = await Promise.all([
-      readJson(NOTES_KEY, []),
+      readJson(NOTES10_KEY, []),
       readJson(SETTINGS_KEY, {}),
     ]);
     const state = buildStatePayload(notes, rawSettings);

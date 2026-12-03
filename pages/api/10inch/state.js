@@ -1,12 +1,13 @@
 const {
+  NOTES10_KEY,
   SETTINGS_KEY,
   buildStatePayload,
   matchesEtag,
   requireDevice,
 } = require("../../../lib/teninch");
-const { NOTES_KEY, readJson } = require("../../../lib/r2");
+const { readJson } = require("../../../lib/r2");
 
-// 10인치 보드 폴링 API: 고정 메모(pinned && !locked) + 설정 + ETag/304
+// 10인치 보드 폴링 API: 10인치 전용 메모 + 설정 + ETag/304
 export default async function handler(req, res) {
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
@@ -15,7 +16,7 @@ export default async function handler(req, res) {
   if (!requireDevice(req, res)) return;
 
   const [notes, settings] = await Promise.all([
-    readJson(NOTES_KEY, []),
+    readJson(NOTES10_KEY, []),
     readJson(SETTINGS_KEY, {}),
   ]);
 
