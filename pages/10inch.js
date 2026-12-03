@@ -22,12 +22,7 @@ const HTML = `<!doctype html>
   .card { background:var(--panel); border:1px solid var(--line); border-radius:20px; padding:16px; box-shadow:0 18px 48px rgba(34,30,24,.08); }
   label.f { display:block; font-size:13px; color:var(--muted); font-weight:700; margin:14px 0 6px; }
   label.f:first-of-type { margin-top:0; }
-  .bri-wrap { display:grid; gap:10px; }
-  .bri-slider { width:100%; height:32px; accent-color:var(--accent); cursor:pointer; }
-  .bri-controls { display:flex; gap:8px; align-items:center; }
-  .bri-controls button { width:44px; height:40px; border:1px solid var(--line); background:#fff; border-radius:10px; font-size:20px; font-weight:700; cursor:pointer; color:var(--ink); }
-  .bri-controls input[type=number] { flex:1; height:40px; text-align:center; border:1px solid var(--line); border-radius:10px; font:inherit; font-size:16px; font-weight:700; color:var(--ink); }
-  .bri-controls span { color:var(--muted); font-weight:700; min-width:20px; }
+  .hint { font-size:13px; color:var(--muted); margin:0 0 14px; }
   .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
   select { width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:12px; font:inherit; font-size:15px; background:#fff; color:var(--ink); }
   .checks { display:grid; gap:10px; margin-top:14px; }
@@ -55,16 +50,7 @@ const HTML = `<!doctype html>
 
   <section class="card">
     <h2>화면 설정</h2>
-    <label class="f" for="briRange">밝기</label>
-    <div class="bri-wrap">
-      <input class="bri-slider" id="briRange" type="range" min="5" max="100" step="1" value="60">
-      <div class="bri-controls">
-        <button type="button" id="briMinus" aria-label="밝기 감소">-</button>
-        <input id="briNum" type="number" min="5" max="100" step="1" value="60">
-        <span>%</span>
-        <button type="button" id="briPlus" aria-label="밝기 증가">+</button>
-      </div>
-    </div>
+    <p class="hint">밝기는 보드 화면 상단의 <b>밝기</b> 버튼에서 직접 조절합니다 (자동 조절 없음).</p>
 
     <div class="row">
       <div>
@@ -87,7 +73,6 @@ const HTML = `<!doctype html>
     </div>
 
     <div class="checks">
-      <label class="chk"><input type="checkbox" id="nightDim" checked> 야간 자동 저밝기 (23:00~07:00)</label>
       <label class="chk"><input type="checkbox" id="showSeconds"> 시계 초(:SS) 표시</label>
     </div>
 
@@ -102,29 +87,14 @@ const HTML = `<!doctype html>
   </section>
 </main>
 <script>
-const briRange = document.getElementById("briRange");
-const briNum = document.getElementById("briNum");
-const briMinus = document.getElementById("briMinus");
-const briPlus = document.getElementById("briPlus");
 const maxNotes = document.getElementById("maxNotes");
 const orientationEl = document.getElementById("orientation");
-const nightDim = document.getElementById("nightDim");
 const showSeconds = document.getElementById("showSeconds");
 const saveBtn = document.getElementById("save");
 const statusEl = document.getElementById("status");
 const noteCount = document.getElementById("noteCount");
 const noteList = document.getElementById("noteList");
 const noteEmpty = document.getElementById("noteEmpty");
-
-function setBri(v) {
-  const n = Math.max(5, Math.min(100, Math.round(Number(v) || 60)));
-  briRange.value = String(n);
-  briNum.value = String(n);
-}
-briRange.addEventListener("input", () => setBri(briRange.value));
-briNum.addEventListener("change", () => setBri(briNum.value));
-briMinus.addEventListener("click", () => setBri(Number(briNum.value) - 5));
-briPlus.addEventListener("click", () => setBri(Number(briNum.value) + 5));
 
 function renderNotes(notes) {
   noteCount.textContent = String(notes.length);
@@ -150,10 +120,8 @@ async function load() {
   const res = await fetch("/api/10inch/settings");
   if (!res.ok) throw new Error("불러오기 실패 (" + res.status + ")");
   const data = await res.json();
-  setBri(data.brightness);
   maxNotes.value = String(data.maxNotes || 8);
   orientationEl.value = data.orientation === "portrait" ? "portrait" : "landscape";
-  nightDim.checked = Boolean(data.nightDim);
   showSeconds.checked = Boolean(data.showSeconds);
   renderNotes(data.notes || []);
 }
@@ -167,10 +135,8 @@ saveBtn.addEventListener("click", async () => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        brightness: Number(briNum.value),
         maxNotes: Number(maxNotes.value),
         orientation: orientationEl.value,
-        nightDim: nightDim.checked,
         showSeconds: showSeconds.checked,
       }),
     });

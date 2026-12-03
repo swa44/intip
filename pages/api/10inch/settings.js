@@ -23,8 +23,6 @@ export default async function handler(req, res) {
     const current = normalizeSettings(await readJson(SETTINGS_KEY, {}));
     const input = req.body || {};
     const next = normalizeSettings({
-      brightness: input.brightness ?? current.brightness,
-      nightDim: input.nightDim ?? current.nightDim,
       showSeconds: input.showSeconds ?? current.showSeconds,
       maxNotes: input.maxNotes ?? current.maxNotes,
       orientation: input.orientation ?? current.orientation,
