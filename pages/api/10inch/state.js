@@ -1,13 +1,7 @@
-const {
-  NOTES10_KEY,
-  SETTINGS_KEY,
-  buildStatePayload,
-  matchesEtag,
-  requireDevice,
-} = require("../../../lib/teninch");
+const { SETTINGS_KEY, buildStatePayload, loadMemo, matchesEtag, requireDevice } = require("../../../lib/teninch");
 const { readJson } = require("../../../lib/r2");
 
-// 10인치 보드 폴링 API: 10인치 전용 메모 + 설정 + ETag/304
+// 10인치 보드 폴링 API: /10inch 에서 설정한 메모 1개 + 설정(초 표시, 글자 크기) + ETag/304
 export default async function handler(req, res) {
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
@@ -15,12 +9,8 @@ export default async function handler(req, res) {
   }
   if (!requireDevice(req, res)) return;
 
-  const [notes, settings] = await Promise.all([
-    readJson(NOTES10_KEY, []),
-    readJson(SETTINGS_KEY, {}),
-  ]);
-
-  const payload = buildStatePayload(notes, settings);
+  const [memo, settings] = await Promise.all([loadMemo(), readJson(SETTINGS_KEY, {})]);
+  const payload = buildStatePayload(memo, settings);
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("ETag", `"${payload.rev}"`);
 

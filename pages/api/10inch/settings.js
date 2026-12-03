@@ -1,23 +1,13 @@
 const { requireAuth } = require("../../../lib/auth");
-const {
-  NOTES10_KEY,
-  SETTINGS_KEY,
-  buildStatePayload,
-  normalizeSettings,
-} = require("../../../lib/teninch");
+const { SETTINGS_KEY, normalizeSettings } = require("../../../lib/teninch");
 const { readJson, writeJson } = require("../../../lib/r2");
 
-// 로그인 사용자용 10인치 보드 설정
+// 로그인 사용자용 10인치 보드 설정 (초 표시, 메모 글자 크기). 밝기·방향은 보드에서
 export default async function handler(req, res) {
   if (!requireAuth(req, res)) return;
 
   if (req.method === "GET") {
-    const [notes, rawSettings] = await Promise.all([
-      readJson(NOTES10_KEY, []),
-      readJson(SETTINGS_KEY, {}),
-    ]);
-    const state = buildStatePayload(notes, rawSettings);
-    return res.status(200).json(state);
+    return res.status(200).json(normalizeSettings(await readJson(SETTINGS_KEY, {})));
   }
 
   if (req.method === "POST") {
@@ -25,8 +15,7 @@ export default async function handler(req, res) {
     const input = req.body || {};
     const next = normalizeSettings({
       showSeconds: input.showSeconds ?? current.showSeconds,
-      maxNotes: input.maxNotes ?? current.maxNotes,
-      orientation: input.orientation ?? current.orientation,
+      memoPx: input.memoPx ?? current.memoPx,
     });
     await writeJson(SETTINGS_KEY, next);
     return res.status(200).json({ ok: true, settings: next });

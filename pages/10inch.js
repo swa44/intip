@@ -1,6 +1,8 @@
 const { isAuthenticated } = require("../lib/auth");
 
-// 10인치 시계·메모 보드(JC8012P4A1C_I_W_Y): 전용 메모 작성 + 화면 설정 (intip 메모와 별개)
+// 10인치 시계·메모 보드(JC8012P4A1C_I_W_Y): 보드에 띄울 메모 1개 + 글자 크기 + 초 표시
+// (intip 일반 메모와 별개. 밝기·화면 방향은 보드 상단 버튼에서)
+// 주의: 아래 HTML 은 JS 템플릿 문자열 — 스크립트 안에서 백슬래시 이스케이프·백틱·달러중괄호 쓰지 말 것
 const HTML = `<!doctype html>
 <html lang="ko">
 <head>
@@ -9,7 +11,7 @@ const HTML = `<!doctype html>
 <meta name="robots" content="noindex, nofollow">
 <title>10인치 대시보드</title>
 <style>
-  :root { --bg:#f6f4ef; --panel:#fff; --ink:#202124; --muted:#756f66; --line:#ded8cf; --accent:#11685c; --accent-dark:#0c5147; --danger:#a13b24; --soft:#e7f2ee; }
+  :root { --bg:#f6f4ef; --panel:#fff; --ink:#202124; --muted:#756f66; --line:#ded8cf; --accent:#11685c; --danger:#a13b24; --soft:#e7f2ee; }
   * { box-sizing: border-box; }
   body { margin:0; min-height:100dvh; background:var(--bg); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif; padding:16px 16px calc(24px + env(safe-area-inset-bottom)); }
   main { max-width:560px; margin:0 auto; display:grid; gap:14px; }
@@ -20,35 +22,21 @@ const HTML = `<!doctype html>
   .head a { color:var(--muted); font-size:14px; text-decoration:none; }
   .head a.go { color:var(--ink); font-weight:700; background:#fff; border:1px solid rgba(0,0,0,.1); border-radius:999px; padding:7px 12px; }
   .card { background:var(--panel); border:1px solid var(--line); border-radius:20px; padding:16px; box-shadow:0 18px 48px rgba(34,30,24,.08); }
-  label.f { display:block; font-size:13px; color:var(--muted); font-weight:700; margin:14px 0 6px; }
-  label.f:first-of-type { margin-top:0; }
-  .hint { font-size:13px; color:var(--muted); margin:0 0 14px; }
-  .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-  select { width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:12px; font:inherit; font-size:15px; background:#fff; color:var(--ink); }
-  .checks { display:grid; gap:10px; margin-top:14px; }
-  .chk { display:flex; align-items:center; gap:10px; font-size:15px; cursor:pointer; }
-  .chk input { width:18px; height:18px; accent-color:var(--accent); }
-  .save { width:100%; margin-top:16px; padding:14px; border:0; border-radius:14px; background:var(--accent); color:#fff; font:inherit; font-size:16px; font-weight:800; cursor:pointer; }
+  textarea { width:100%; min-height:200px; padding:12px; border:1px solid var(--line); border-radius:12px; font:inherit; font-size:16px; line-height:1.5; color:var(--ink); resize:vertical; }
+  .btns { display:flex; gap:8px; margin-top:12px; }
+  .save { flex:1; padding:14px; border:0; border-radius:14px; background:var(--accent); color:#fff; font:inherit; font-size:16px; font-weight:800; cursor:pointer; }
   .save:disabled { opacity:.5; }
+  .ghost { padding:14px 16px; border:1px solid var(--line); border-radius:14px; background:#fff; font:inherit; font-size:15px; font-weight:700; color:var(--danger); cursor:pointer; }
   .msg { font-size:14px; margin-top:10px; min-height:20px; color:var(--muted); }
   .msg.err { color:var(--danger); }
-  .notes { display:grid; gap:10px; list-style:none; margin:0; padding:0; }
-  .notes li { border:1px solid var(--line); border-radius:14px; padding:12px 14px; background:#fcfbf8; }
-  .notes .top { display:flex; justify-content:space-between; gap:8px; align-items:baseline; margin-bottom:4px; }
-  .notes b { font-size:15px; }
-  .notes small { color:var(--muted); font-size:12px; flex:none; }
-  .notes p { margin:0; font-size:14px; color:#45423d; white-space:pre-line; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
-  .empty { color:var(--muted); font-size:14px; margin:0; }
-  .in { width:100%; padding:11px 12px; border:1px solid var(--line); border-radius:12px; font:inherit; font-size:16px; color:var(--ink); background:#fff; }
-  textarea.in { min-height:140px; resize:vertical; line-height:1.5; }
-  .form-btns { display:flex; gap:8px; margin-top:12px; }
-  .form-btns .save { margin-top:0; flex:1; }
-  .ghost { padding:14px 16px; border:1px solid var(--line); border-radius:14px; background:#fff; font:inherit; font-size:15px; font-weight:700; color:var(--ink); cursor:pointer; }
-  .notes .acts { display:flex; gap:6px; margin-top:8px; }
-  .notes .acts button { padding:6px 12px; border:1px solid var(--line); border-radius:10px; background:#fff; font:inherit; font-size:13px; font-weight:700; cursor:pointer; color:var(--ink); }
-  .notes .acts button.del { color:var(--danger); }
-  .notes li.off { opacity:.55; }
-  .tag { display:inline-block; font-size:11px; font-weight:800; color:var(--accent); background:var(--soft); border-radius:999px; padding:2px 8px; margin-left:6px; vertical-align:middle; }
+  .slider { width:100%; height:32px; accent-color:var(--accent); cursor:pointer; }
+  .ctrl { display:flex; gap:8px; align-items:center; margin-top:8px; }
+  .ctrl button { width:48px; height:42px; border:1px solid var(--line); background:#fff; border-radius:10px; font-size:20px; font-weight:700; cursor:pointer; color:var(--ink); }
+  .ctrl input { flex:1; height:42px; text-align:center; border:1px solid var(--line); border-radius:10px; font:inherit; font-size:16px; font-weight:700; color:var(--ink); }
+  .ctrl span { color:var(--muted); font-weight:700; }
+  .chk { display:flex; align-items:center; gap:10px; font-size:15px; cursor:pointer; }
+  .chk input { width:18px; height:18px; accent-color:var(--accent); }
+  .hint { font-size:13px; color:var(--muted); margin:0; }
 </style>
 </head>
 <body>
@@ -59,225 +47,116 @@ const HTML = `<!doctype html>
   </div>
 
   <section class="card">
-    <h2 id="formTitle">보드에 띄울 메모 쓰기</h2>
-    <textarea class="in" id="noteBody" maxlength="4000" placeholder="보드에 표시할 내용 (제목 없이 그대로 크게 표시돼요)"></textarea>
-    <div class="form-btns">
-      <button class="save" id="noteSave" type="button">보드에 띄우기</button>
-      <button class="ghost" id="noteCancel" type="button" hidden>취소</button>
+    <h2>보드에 띄울 메모</h2>
+    <textarea id="memo" maxlength="4000" placeholder="여기 쓴 내용이 보드에 그대로 크게 표시돼요"></textarea>
+    <div class="btns">
+      <button class="save" id="memoSave" type="button">보드에 띄우기</button>
+      <button class="ghost" id="memoClear" type="button">비우기</button>
     </div>
-    <div class="msg" id="noteMsg"></div>
+    <div class="msg" id="memoMsg"></div>
   </section>
 
   <section class="card">
-    <h2>10인치 메모 (<span id="noteCount">0</span>)</h2>
-    <ul class="notes" id="noteList"></ul>
-    <p class="empty" id="noteEmpty" hidden>아직 메모가 없어요. 위에서 쓰면 보드에 바로 표시됩니다 (약 20초).</p>
+    <h2>메모 글자 크기</h2>
+    <input class="slider" id="pxRange" type="range" min="18" max="48" step="1" value="26">
+    <div class="ctrl">
+      <button type="button" id="pxMinus" aria-label="글자 작게">-</button>
+      <input id="pxNum" type="number" min="18" max="48" step="1" value="26">
+      <span>px</span>
+      <button type="button" id="pxPlus" aria-label="글자 크게">+</button>
+    </div>
+    <div class="msg" id="pxMsg"></div>
   </section>
 
   <section class="card">
-    <h2>화면 설정</h2>
-    <p class="hint">밝기는 보드 화면 상단의 <b>밝기</b> 버튼에서 직접 조절합니다 (자동 조절 없음).</p>
-
-    <div class="row">
-      <div>
-        <label class="f" for="maxNotes">보드에 표시할 메모 수 (최신순)</label>
-        <select id="maxNotes">
-          <option value="4">최대 4개</option>
-          <option value="6">최대 6개</option>
-          <option value="8" selected>최대 8개</option>
-          <option value="12">최대 12개</option>
-          <option value="20">최대 20개</option>
-        </select>
-      </div>
-      <div>
-        <label class="f" for="orientation">화면 방향</label>
-        <select id="orientation">
-          <option value="landscape" selected>가로 (1280×800)</option>
-          <option value="portrait">세로 (800×1280)</option>
-        </select>
-      </div>
-    </div>
-
-    <div class="checks">
-      <label class="chk"><input type="checkbox" id="showSeconds"> 시계 초(:SS) 표시</label>
-    </div>
-
-    <button class="save" id="save" type="button">설정 저장</button>
-    <div class="msg" id="status"></div>
+    <label class="chk"><input type="checkbox" id="showSeconds"> 시계에 초(:SS) 표시</label>
+    <div class="msg" id="secMsg"></div>
+    <p class="hint">밝기와 화면 방향은 보드 화면 위쪽 <b>밝기·방향</b> 버튼에서 조절해요.</p>
   </section>
-
 </main>
 <script>
-const maxNotes = document.getElementById("maxNotes");
-const orientationEl = document.getElementById("orientation");
-const showSeconds = document.getElementById("showSeconds");
-const saveBtn = document.getElementById("save");
-const statusEl = document.getElementById("status");
-const noteCount = document.getElementById("noteCount");
-const noteList = document.getElementById("noteList");
-const noteEmpty = document.getElementById("noteEmpty");
+const $ = (id) => document.getElementById(id);
+const memo = $("memo"), memoSave = $("memoSave"), memoClear = $("memoClear"), memoMsg = $("memoMsg");
+const pxRange = $("pxRange"), pxNum = $("pxNum"), pxMsg = $("pxMsg");
+const showSeconds = $("showSeconds"), secMsg = $("secMsg");
+const REFLECT = " (보드에 약 20초 내 반영)";
 
-const noteBody = document.getElementById("noteBody");
-const noteSave = document.getElementById("noteSave");
-const noteCancel = document.getElementById("noteCancel");
-const noteMsg = document.getElementById("noteMsg");
-const formTitle = document.getElementById("formTitle");
-let editingId = null;
-let notesCache = [];
-
-function fmtDate(iso) {
-  const d = new Date(iso);
-  if (isNaN(d)) return "";
-  return (d.getMonth() + 1) + "/" + d.getDate() + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+function setMsg(el, text, err) {
+  el.className = err ? "msg err" : "msg";
+  el.textContent = text;
 }
 
-function renderNotes(notes) {
-  notesCache = notes;
-  const shown = Number(maxNotes.value) || 8;
-  const sorted = [...notes].sort((a, b) => Date.parse(b.updatedAt || 0) - Date.parse(a.updatedAt || 0));
-  noteCount.textContent = String(notes.length);
-  noteList.innerHTML = "";
-  noteEmpty.hidden = notes.length > 0;
-  sorted.forEach((n, i) => {
-    const li = document.createElement("li");
-    if (i >= shown) li.className = "off";
-    const top = document.createElement("div");
-    top.className = "top";
-    const b = document.createElement("b");
-    if (i < shown) {
-      const tag = document.createElement("span");
-      tag.className = "tag";
-      tag.style.marginLeft = "0";
-      tag.textContent = "보드 표시";
-      b.appendChild(tag);
-    }
-    const sm = document.createElement("small");
-    sm.textContent = fmtDate(n.updatedAt);
-    top.append(b, sm);
-    const p = document.createElement("p");
-    p.textContent = [n.title, n.body].filter(Boolean).join("\\n") || "(내용 없음)";
-    const acts = document.createElement("div");
-    acts.className = "acts";
-    const ed = document.createElement("button");
-    ed.type = "button";
-    ed.textContent = "수정";
-    ed.addEventListener("click", () => startEdit(n));
-    const del = document.createElement("button");
-    del.type = "button";
-    del.className = "del";
-    del.textContent = "삭제";
-    del.addEventListener("click", () => removeNote(n));
-    acts.append(ed, del);
-    li.append(top, p, acts);
-    noteList.appendChild(li);
+async function api(path, body) {
+  const res = await fetch(path, body === undefined ? {} : {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
   });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || ("요청 실패 (" + res.status + ")"));
+  return data;
 }
 
-function resetForm() {
-  editingId = null;
-  noteBody.value = "";
-  formTitle.textContent = "보드에 띄울 메모 쓰기";
-  noteSave.textContent = "보드에 띄우기";
-  noteCancel.hidden = true;
-}
-
-function startEdit(n) {
-  editingId = n.id;
-  noteBody.value = [n.title, n.body].filter(Boolean).join("\\n");
-  formTitle.textContent = "메모 수정";
-  noteSave.textContent = "수정 저장";
-  noteCancel.hidden = false;
-  noteMsg.className = "msg";
-  noteMsg.textContent = "";
-  window.scrollTo({ top: 0, behavior: "smooth" });
-  noteBody.focus();
-}
-
-async function loadNotes() {
-  const res = await fetch("/api/10inch/notes");
-  if (!res.ok) throw new Error("메모 불러오기 실패 (" + res.status + ")");
-  const data = await res.json();
-  renderNotes(data.notes || []);
-}
-
-async function removeNote(n) {
-  const head = ([n.title, n.body].filter(Boolean).join(" ") || "").slice(0, 20);
-  if (!confirm("'" + head + "' 메모를 삭제할까요? 보드에서도 사라집니다.")) return;
-  const res = await fetch("/api/10inch/notes?id=" + encodeURIComponent(n.id), { method: "DELETE" });
-  if (!res.ok) { alert("삭제 실패 (" + res.status + ")"); return; }
-  if (editingId === n.id) resetForm();
-  await loadNotes();
-}
-
-noteCancel.addEventListener("click", resetForm);
-maxNotes.addEventListener("change", () => renderNotes(notesCache));
-noteSave.addEventListener("click", async () => {
-  noteMsg.className = "msg";
-  if (!noteBody.value.trim()) {
-    noteMsg.className = "msg err";
-    noteMsg.textContent = "내용을 입력하세요.";
-    return;
-  }
-  noteSave.disabled = true;
-  noteMsg.textContent = "저장 중...";
+async function saveMemo(text) {
+  memoSave.disabled = true;
+  setMsg(memoMsg, "저장 중...");
   try {
-    const res = await fetch("/api/10inch/notes", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: editingId || undefined, title: "", body: noteBody.value }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || "저장 실패 (" + res.status + ")");
-    noteMsg.textContent = editingId ? "수정 완료 (보드에 약 20초 내 반영)" : "저장 완료 (보드에 약 20초 내 표시)";
-    resetForm();
-    await loadNotes();
+    await api("/api/10inch/memo", { text: text });
+    memo.value = text;
+    setMsg(memoMsg, (text.trim() ? "보드에 띄웠어요" : "보드를 비웠어요") + REFLECT);
   } catch (e) {
-    noteMsg.className = "msg err";
-    noteMsg.textContent = e.message;
+    setMsg(memoMsg, e.message, true);
   } finally {
-    noteSave.disabled = false;
+    memoSave.disabled = false;
   }
-});
-
-async function load() {
-  const res = await fetch("/api/10inch/settings");
-  if (!res.ok) throw new Error("불러오기 실패 (" + res.status + ")");
-  const data = await res.json();
-  maxNotes.value = String(data.maxNotes || 8);
-  orientationEl.value = data.orientation === "portrait" ? "portrait" : "landscape";
-  showSeconds.checked = Boolean(data.showSeconds);
-  await loadNotes();
 }
+memoSave.addEventListener("click", () => saveMemo(memo.value));
+memoClear.addEventListener("click", () => {
+  if (confirm("보드의 메모를 비울까요?")) saveMemo("");
+});
 
-saveBtn.addEventListener("click", async () => {
-  saveBtn.disabled = true;
-  statusEl.className = "msg";
-  statusEl.textContent = "저장 중...";
+let pxTimer = null;
+function setPx(v, save) {
+  const n = Math.max(18, Math.min(48, Math.round(Number(v) || 26)));
+  pxRange.value = String(n);
+  pxNum.value = String(n);
+  if (!save) return;
+  clearTimeout(pxTimer);
+  setMsg(pxMsg, "저장 중...");
+  pxTimer = setTimeout(async () => {
+    try {
+      await api("/api/10inch/settings", { memoPx: n });
+      setMsg(pxMsg, n + "px 저장됨" + REFLECT);
+    } catch (e) {
+      setMsg(pxMsg, e.message, true);
+    }
+  }, 500);
+}
+pxRange.addEventListener("input", () => setPx(pxRange.value, false));
+pxRange.addEventListener("change", () => setPx(pxRange.value, true));
+pxNum.addEventListener("change", () => setPx(pxNum.value, true));
+$("pxMinus").addEventListener("click", () => setPx(Number(pxNum.value) - 2, true));
+$("pxPlus").addEventListener("click", () => setPx(Number(pxNum.value) + 2, true));
+
+showSeconds.addEventListener("change", async () => {
   try {
-    const res = await fetch("/api/10inch/settings", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        maxNotes: Number(maxNotes.value),
-        orientation: orientationEl.value,
-        showSeconds: showSeconds.checked,
-      }),
-    });
-    if (!res.ok) throw new Error("저장 실패 (" + res.status + ")");
-    statusEl.textContent = "저장 완료 (보드에 약 20초 내 반영)";
-    await load();
+    await api("/api/10inch/settings", { showSeconds: showSeconds.checked });
+    setMsg(secMsg, "저장됨" + REFLECT);
   } catch (e) {
-    statusEl.className = "msg err";
-    statusEl.textContent = e.message;
-  } finally {
-    saveBtn.disabled = false;
+    setMsg(secMsg, e.message, true);
   }
 });
 
-load().catch((e) => {
-  statusEl.className = "msg err";
-  statusEl.textContent = e.message;
-});
+(async () => {
+  try {
+    const [m, s] = await Promise.all([api("/api/10inch/memo"), api("/api/10inch/settings")]);
+    memo.value = m.text || "";
+    setPx(s.memoPx, false);
+    showSeconds.checked = Boolean(s.showSeconds);
+  } catch (e) {
+    setMsg(memoMsg, e.message, true);
+  }
+})();
 </script>
 </body>
 </html>`;
