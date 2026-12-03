@@ -60,9 +60,7 @@ const HTML = `<!doctype html>
 
   <section class="card">
     <h2 id="formTitle">보드에 띄울 메모 쓰기</h2>
-    <input class="in" id="noteTitle" maxlength="120" placeholder="제목">
-    <label class="f" for="noteBody">내용</label>
-    <textarea class="in" id="noteBody" maxlength="4000" placeholder="보드에 표시할 내용"></textarea>
+    <textarea class="in" id="noteBody" maxlength="4000" placeholder="보드에 표시할 내용 (제목 없이 그대로 크게 표시돼요)"></textarea>
     <div class="form-btns">
       <button class="save" id="noteSave" type="button">보드에 띄우기</button>
       <button class="ghost" id="noteCancel" type="button" hidden>취소</button>
@@ -119,7 +117,6 @@ const noteCount = document.getElementById("noteCount");
 const noteList = document.getElementById("noteList");
 const noteEmpty = document.getElementById("noteEmpty");
 
-const noteTitle = document.getElementById("noteTitle");
 const noteBody = document.getElementById("noteBody");
 const noteSave = document.getElementById("noteSave");
 const noteCancel = document.getElementById("noteCancel");
@@ -147,10 +144,10 @@ function renderNotes(notes) {
     const top = document.createElement("div");
     top.className = "top";
     const b = document.createElement("b");
-    b.textContent = n.title || "(제목 없음)";
     if (i < shown) {
       const tag = document.createElement("span");
       tag.className = "tag";
+      tag.style.marginLeft = "0";
       tag.textContent = "보드 표시";
       b.appendChild(tag);
     }
@@ -158,7 +155,7 @@ function renderNotes(notes) {
     sm.textContent = fmtDate(n.updatedAt);
     top.append(b, sm);
     const p = document.createElement("p");
-    p.textContent = n.body || "(내용 없음)";
+    p.textContent = [n.title, n.body].filter(Boolean).join("\\n") || "(내용 없음)";
     const acts = document.createElement("div");
     acts.className = "acts";
     const ed = document.createElement("button");
@@ -178,7 +175,6 @@ function renderNotes(notes) {
 
 function resetForm() {
   editingId = null;
-  noteTitle.value = "";
   noteBody.value = "";
   formTitle.textContent = "보드에 띄울 메모 쓰기";
   noteSave.textContent = "보드에 띄우기";
@@ -187,15 +183,14 @@ function resetForm() {
 
 function startEdit(n) {
   editingId = n.id;
-  noteTitle.value = n.title || "";
-  noteBody.value = n.body || "";
+  noteBody.value = [n.title, n.body].filter(Boolean).join("\\n");
   formTitle.textContent = "메모 수정";
   noteSave.textContent = "수정 저장";
   noteCancel.hidden = false;
   noteMsg.className = "msg";
   noteMsg.textContent = "";
   window.scrollTo({ top: 0, behavior: "smooth" });
-  noteTitle.focus();
+  noteBody.focus();
 }
 
 async function loadNotes() {
@@ -206,7 +201,8 @@ async function loadNotes() {
 }
 
 async function removeNote(n) {
-  if (!confirm("'" + (n.title || "제목 없음") + "' 메모를 삭제할까요? 보드에서도 사라집니다.")) return;
+  const head = ([n.title, n.body].filter(Boolean).join(" ") || "").slice(0, 20);
+  if (!confirm("'" + head + "' 메모를 삭제할까요? 보드에서도 사라집니다.")) return;
   const res = await fetch("/api/10inch/notes?id=" + encodeURIComponent(n.id), { method: "DELETE" });
   if (!res.ok) { alert("삭제 실패 (" + res.status + ")"); return; }
   if (editingId === n.id) resetForm();
@@ -217,9 +213,9 @@ noteCancel.addEventListener("click", resetForm);
 maxNotes.addEventListener("change", () => renderNotes(notesCache));
 noteSave.addEventListener("click", async () => {
   noteMsg.className = "msg";
-  if (!noteTitle.value.trim() && !noteBody.value.trim()) {
+  if (!noteBody.value.trim()) {
     noteMsg.className = "msg err";
-    noteMsg.textContent = "제목이나 내용을 입력하세요.";
+    noteMsg.textContent = "내용을 입력하세요.";
     return;
   }
   noteSave.disabled = true;
@@ -228,7 +224,7 @@ noteSave.addEventListener("click", async () => {
     const res = await fetch("/api/10inch/notes", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: editingId || undefined, title: noteTitle.value, body: noteBody.value }),
+      body: JSON.stringify({ id: editingId || undefined, title: "", body: noteBody.value }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || "저장 실패 (" + res.status + ")");

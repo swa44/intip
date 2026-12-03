@@ -16,7 +16,7 @@ export default async function handler(req, res) {
   if (req.method === "POST") {
     const input = req.body || {};
     if (!String(input.title || "").trim() && !String(input.body || "").trim()) {
-      return res.status(400).json({ error: "제목이나 내용을 입력하세요." });
+      return res.status(400).json({ error: "내용을 입력하세요." });
     }
     const idx = input.id ? list.findIndex((n) => n.id === input.id) : -1;
     if (input.id && idx < 0) return res.status(404).json({ error: "메모를 찾을 수 없어요." });
